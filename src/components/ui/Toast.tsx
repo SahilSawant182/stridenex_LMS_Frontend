@@ -95,7 +95,7 @@ export function ToastContainer() {
   return (
     <div
       aria-live="polite"
-      className="fixed top-5 right-5 z-[99999] flex flex-col gap-3 max-w-md w-full pointer-events-none px-4 sm:px-0"
+      className="fixed top-[4.5rem] sm:top-5 inset-x-3 sm:left-auto sm:right-5 z-[99999] flex flex-col gap-2.5 sm:gap-3 w-auto sm:w-full max-w-none sm:max-w-md pointer-events-none"
     >
       {toasts.map((toast) => (
         <ToastCard key={toast.id} toast={toast} onDismiss={() => removeToast(toast.id)} />

@@ -149,7 +149,8 @@ export default function Sidebar({
     return match && match[1] !== 'create' ? decodeURIComponent(match[1]) : '';
   }, [pathname]);
 
-  const isExpanded = externalIsExpanded !== undefined ? externalIsExpanded : internalExpanded;
+  const desktopExpanded = externalIsExpanded !== undefined ? externalIsExpanded : internalExpanded;
+  const isExpanded = isOpenMobile ? true : desktopExpanded;
 
   const toggleExpanded = () => {
     if (externalOnToggleExpand) {
@@ -662,13 +663,13 @@ export default function Sidebar({
       {isOpenMobile && (
         <div
           onClick={onCloseMobile}
-          className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 lg:hidden transition-opacity"
+          className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 lg:hidden transition-opacity"
         />
       )}
 
       {/* Sidebar Container */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 bg-white border-r border-slate-200/80 shadow-sm z-40 transition-all duration-300 flex flex-col ${isExpanded ? 'w-64' : 'w-20'
+        className={`fixed top-0 bottom-0 left-0 bg-white border-r border-slate-200/80 shadow-sm z-50 lg:z-40 transition-all duration-300 flex flex-col w-64 ${isExpanded ? 'lg:w-64' : 'lg:w-20'
           } ${isOpenMobile ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
       >
         {/* Sidebar Header with StrideNex Logo */}

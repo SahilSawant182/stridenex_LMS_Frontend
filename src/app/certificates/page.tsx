@@ -83,6 +83,21 @@ export default function CertificatesPage() {
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [isSettingDefault, setIsSettingDefault] = useState<boolean>(false);
   const [defaultCertificate, setDefaultCertificate] = useState<string>('');
+  const [iframeHeight, setIframeHeight] = useState<number | null>(null);
+
+  useEffect(() => {
+    const handleMessage = (event: MessageEvent) => {
+      if (
+        event.data?.type === 'CERT_IFRAME_HEIGHT' &&
+        typeof event.data?.height === 'number' &&
+        event.data.height > 0
+      ) {
+        setIframeHeight(Math.max(240, Math.min(1100, Math.ceil(event.data.height))));
+      }
+    };
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, []);
 
   // Advance templates (strictly advance certificates from server, excluding any participation certificates)
   const advanceTemplates = useMemo(() => {
@@ -110,6 +125,7 @@ export default function CertificatesPage() {
     if (!templateName) return;
     setPreviewLoading(true);
     setPreviewError(null);
+    setIframeHeight(null);
     try {
       const html = getParticipationTemplateHtml(templateName, {
         studentName: 'Alex Morgan',
@@ -449,15 +465,89 @@ export default function CertificatesPage() {
     );
   };
 
-  // Build full HTML doc if fragment is returned
+  // Build full HTML doc and inject responsive scaler so certificate templates fit cleanly on mobile viewports
   const getIframeDoc = (raw: string) => {
     if (!raw) return '';
+    const scalerScript = `<script data-cert-scaler="true">
+(function () {
+  function fitCertificate() {
+    try {
+      var vw = Math.max(document.documentElement.clientWidth || 0, window.innerWidth || 0);
+      var body = document.body;
+      if (!vw || !body) return;
+      var stage = document.getElementById('cert-scale-stage');
+      var frame = document.getElementById('cert-scale-frame');
+      if (!stage) {
+        frame = document.createElement('div');
+        frame.id = 'cert-scale-frame';
+        frame.style.cssText = 'width:100%;display:flex;justify-content:center;align-items:flex-start;padding:12px 8px;box-sizing:border-box;overflow:hidden;';
+        stage = document.createElement('div');
+        stage.id = 'cert-scale-stage';
+        stage.style.cssText = 'transform-origin:top left;box-sizing:border-box;';
+        var nodes = Array.prototype.slice.call(body.childNodes);
+        for (var i = 0; i < nodes.length; i++) {
+          var node = nodes[i];
+          if (node.nodeType === 1 && node.getAttribute && node.getAttribute('data-cert-scaler') === 'true') continue;
+          stage.appendChild(node);
+        }
+        frame.appendChild(stage);
+        body.insertBefore(frame, body.firstChild);
+      }
+      body.style.overflowX = 'hidden';
+      stage.style.transform = 'none';
+      stage.style.marginLeft = '0px';
+      stage.style.width = vw < 820 ? '820px' : 'auto';
+      frame.style.height = 'auto';
+
+      var naturalWidth = Math.max(stage.scrollWidth, stage.offsetWidth, vw < 820 ? 820 : 0);
+      var availWidth = Math.max(vw - 16, 200);
+      var scale = naturalWidth > availWidth ? Math.min(1, availWidth / naturalWidth) : 1;
+
+      if (scale < 1) {
+        stage.style.width = naturalWidth + 'px';
+        stage.style.transform = 'scale(' + scale + ')';
+        var naturalHeight = Math.max(stage.scrollHeight, stage.offsetHeight);
+        var scaledHeight = Math.ceil(naturalHeight * scale);
+        var leftOffset = Math.max(0, Math.floor((availWidth - naturalWidth * scale) / 2));
+        stage.style.marginLeft = leftOffset + 'px';
+        frame.style.display = 'block';
+        frame.style.width = '100%';
+        frame.style.height = (scaledHeight + 24) + 'px';
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'CERT_IFRAME_HEIGHT', height: scaledHeight + 28 }, '*');
+        }
+      } else {
+        stage.style.width = 'auto';
+        stage.style.marginLeft = '0px';
+        frame.style.display = 'flex';
+        frame.style.justifyContent = 'center';
+        frame.style.height = 'auto';
+        var desktopHeight = Math.max(stage.scrollHeight + 48, 560);
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'CERT_IFRAME_HEIGHT', height: Math.max(desktopHeight, 620) }, '*');
+        }
+      }
+    } catch (e) {}
+  }
+  window.addEventListener('load', fitCertificate);
+  window.addEventListener('resize', fitCertificate);
+  if (document.readyState === 'complete' || document.readyState === 'interactive') {
+    setTimeout(fitCertificate, 0);
+  }
+  setTimeout(fitCertificate, 100);
+  setTimeout(fitCertificate, 350);
+})();
+</script>`;
+
     const trimmed = raw.trim();
     if (
       trimmed.toLowerCase().includes('<html') ||
       trimmed.toLowerCase().includes('<!doctype')
     ) {
-      return raw;
+      if (/<\/body>/i.test(raw)) {
+        return raw.replace(/<\/body>/i, `${scalerScript}</body>`);
+      }
+      return `${raw}${scalerScript}`;
     }
     return `<!DOCTYPE html>
 <html>
@@ -466,13 +556,11 @@ export default function CertificatesPage() {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <style>
     * { box-sizing: border-box; }
-    body {
+    html, body {
       margin: 0;
-      padding: 32px 16px;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 100vh;
+      padding: 0;
+      width: 100%;
+      overflow-x: hidden;
       background: #f8fafc;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     }
@@ -480,6 +568,7 @@ export default function CertificatesPage() {
 </head>
 <body>
   ${raw}
+  ${scalerScript}
 </body>
 </html>`;
   };
@@ -550,7 +639,7 @@ export default function CertificatesPage() {
       <main className="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full -mt-6 relative z-20">
         {/* INSTRUCTOR ROLE VIEW */}
         {isInstructor ? (
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 md:p-8 mb-8">
+          <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-6 md:p-8 mb-8">
             {/* Header Toolbar */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-100">
               <div className="flex items-center gap-3">
@@ -682,10 +771,10 @@ export default function CertificatesPage() {
 
             {/* Template Status / Meta Bar */}
             {selectedTemplate ? (
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mt-4 px-4 py-2.5 bg-amber-50/60 rounded-xl border border-amber-100 text-xs">
-                <div className="flex items-center gap-2 text-amber-900 font-semibold truncate">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 mt-4 px-3 sm:px-4 py-2.5 bg-amber-50/60 rounded-xl border border-amber-100 text-xs">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-amber-900 font-semibold min-w-0">
                   <Sparkles className="w-4 h-4 text-amber-600 flex-shrink-0" />
-                  <span className="truncate">
+                  <span className="break-words">
                     Current Template: <strong className="text-amber-950 font-bold">{selectedTemplate}</strong>
                   </span>
                   <span
@@ -698,11 +787,11 @@ export default function CertificatesPage() {
                     {selectedCertType === 'participation' ? 'Participation Certificate' : 'Advance Certificate'}
                   </span>
                   {selectedCertType === 'participation' ? (
-                    <span className="inline-flex items-center gap-1 bg-emerald-100/90 text-emerald-800 font-bold text-[10px] px-2 py-0.5 rounded-full ml-1">
+                    <span className="inline-flex items-center gap-1 bg-emerald-100/90 text-emerald-800 font-bold text-[10px] px-2 py-0.5 rounded-full">
                       Auto-generated on Course Completion
                     </span>
                   ) : defaultCertificate === selectedTemplate ? (
-                    <span className="inline-flex items-center gap-1 bg-amber-200/90 text-amber-950 font-bold text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wider ml-1">
+                    <span className="inline-flex items-center gap-1 bg-amber-200/90 text-amber-950 font-bold text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wider">
                       <Check className="w-3 h-3" /> Default
                     </span>
                   ) : null}
@@ -781,20 +870,21 @@ export default function CertificatesPage() {
                   </button>
                 </div>
               ) : previewContent ? (
-                <div className="bg-slate-100 rounded-2xl p-3 md:p-5 border border-slate-200 shadow-inner">
+                <div className="bg-slate-100 rounded-2xl p-2 sm:p-3 md:p-5 border border-slate-200 shadow-inner overflow-hidden">
                   {isUrl(previewContent) ? (
                     <iframe
                       ref={iframeRef}
                       title={`Preview: ${selectedTemplate}`}
                       src={previewContent}
-                      className="w-full h-[420px] sm:h-[600px] md:h-[750px] rounded-xl border-0 bg-white shadow-sm"
+                      className="w-full h-[360px] sm:h-[600px] md:h-[750px] rounded-xl border-0 bg-white shadow-sm"
                     />
                   ) : (
                     <iframe
                       ref={iframeRef}
                       title={`Preview: ${selectedTemplate}`}
                       srcDoc={getIframeDoc(previewContent)}
-                      className="w-full h-[420px] sm:h-[600px] md:h-[750px] rounded-xl border-0 bg-white shadow-sm"
+                      style={iframeHeight ? { height: `${iframeHeight}px` } : undefined}
+                      className="w-full h-[320px] sm:h-[600px] md:h-[750px] rounded-xl border-0 bg-white shadow-sm transition-[height] duration-200"
                     />
                   )}
                 </div>

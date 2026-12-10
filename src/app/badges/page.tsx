@@ -695,10 +695,10 @@ export default function BadgesPage() {
           </div>
 
           {/* Dynamic Tab Switcher */}
-          <div className="flex items-center gap-2 mt-6 border-b border-white/10 pb-2">
+          <div className="flex items-center gap-2 mt-6 border-b border-white/10 pb-2 overflow-x-auto">
             <button
               onClick={() => setActiveTab('catalog')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 ${
                 activeTab === 'catalog'
                   ? 'bg-white/15 text-white shadow-sm border border-white/20'
                   : 'text-slate-400 hover:text-white hover:bg-white/5'
@@ -716,7 +716,7 @@ export default function BadgesPage() {
                 setActiveTab('assignments');
                 fetchAssignments();
               }}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 ${
                 activeTab === 'assignments'
                   ? 'bg-white/15 text-white shadow-sm border border-white/20'
                   : 'text-slate-400 hover:text-white hover:bg-white/5'

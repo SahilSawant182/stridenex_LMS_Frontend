@@ -119,37 +119,37 @@ export default function CertificateDetailsPage({ params }: { params: Promise<{ n
           <div className="bg-white rounded-2xl shadow-xl overflow-hidden border border-slate-200 flex flex-col md:flex-row">
             
             {/* Visual Certificate Representation */}
-            <div className="w-full md:w-2/3 bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 p-8 md:p-12 relative flex flex-col items-center justify-center text-center min-h-[500px]">
+            <div className="w-full md:w-2/3 bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 p-4 pt-16 sm:p-8 sm:pt-14 md:p-12 relative flex flex-col items-center justify-center text-center min-h-[380px] sm:min-h-[500px]">
               {/* Decorative elements */}
               <div className="absolute top-0 left-0 w-full h-full overflow-hidden opacity-20 pointer-events-none">
                 <div className="absolute top-10 left-10 w-64 h-64 border border-white/20 rounded-full"></div>
                 <div className="absolute -bottom-20 -right-20 w-96 h-96 border border-white/10 rounded-full"></div>
               </div>
 
-              <div className="absolute top-6 right-6 flex gap-3">
+              <div className="absolute top-4 right-4 sm:top-6 sm:right-6 flex gap-3">
                  <div className="bg-white/10 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/20 flex items-center gap-2">
                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                   <span className="text-sm font-semibold text-white tracking-wide uppercase">Verified</span>
+                   <span className="text-xs sm:text-sm font-semibold text-white tracking-wide uppercase">Verified</span>
                  </div>
               </div>
 
-              <div className="relative z-10 bg-white p-8 md:p-12 rounded-lg w-full max-w-lg shadow-2xl flex flex-col items-center border-[8px] border-double border-slate-100">
-                <div className="mb-6 text-amber-500">
-                  <Award className="w-16 h-16 mx-auto" />
+              <div className="relative z-10 bg-white p-5 sm:p-8 md:p-12 rounded-lg w-full max-w-lg shadow-2xl flex flex-col items-center border-[6px] sm:border-[8px] border-double border-slate-100">
+                <div className="mb-4 sm:mb-6 text-amber-500">
+                  <Award className="w-12 h-12 sm:w-16 sm:h-16 mx-auto" />
                 </div>
-                <h4 className="text-sm font-bold text-slate-400 tracking-[0.2em] uppercase mb-2">Certificate of Completion</h4>
-                <h2 className="text-2xl md:text-3xl font-serif font-bold text-slate-900 mb-6 text-center leading-tight">
+                <h4 className="text-xs sm:text-sm font-bold text-slate-400 tracking-[0.16em] sm:tracking-[0.2em] uppercase mb-2">Certificate of Completion</h4>
+                <h2 className="text-xl sm:text-2xl md:text-3xl font-serif font-bold text-slate-900 mb-4 sm:mb-6 text-center leading-tight break-words">
                   {certificate.course_title}
                 </h2>
                 
-                <p className="text-slate-500 mb-2 italic">This is to certify that</p>
-                <h3 className="text-2xl font-bold text-indigo-700 mb-6">{certificate.member_name}</h3>
+                <p className="text-slate-500 mb-2 italic text-sm">This is to certify that</p>
+                <h3 className="text-xl sm:text-2xl font-bold text-indigo-700 mb-4 sm:mb-6 break-words">{certificate.member_name}</h3>
                 
-                <p className="text-slate-500 mb-8 max-w-sm text-center text-sm">
+                <p className="text-slate-500 mb-6 sm:mb-8 max-w-sm text-center text-xs sm:text-sm">
                   Has successfully completed the requirements for <span className="font-semibold text-slate-700">{certificate.batch_title}</span>.
                 </p>
 
-                <div className="flex w-full justify-between items-end mt-auto pt-6 border-t border-slate-100">
+                <div className="flex flex-wrap gap-4 w-full justify-between items-end mt-auto pt-5 sm:pt-6 border-t border-slate-100">
                   <div className="text-left">
                     <p className="text-xs text-slate-400 font-medium mb-1">Issue Date</p>
                     <p className="text-sm font-bold text-slate-800">{formatDate(certificate.issue_date)}</p>

@@ -67,7 +67,7 @@ export function getParticipationTemplateHtml(
 
     <!-- Title -->
     <div style="margin: 20px 0 10px 0;">
-      <span style="display: inline-block; font-size: 10px; font-weight: 800; letter-spacing: 3px; color: #047857; text-transform: uppercase; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 4px 12px; rounded-full; border-radius: 9999px;">OFFICIAL RECOGNITION</span>
+      <span style="display: inline-block; font-size: 10px; font-weight: 800; letter-spacing: 3px; color: #047857; text-transform: uppercase; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 4px 12px; border-radius: 9999px;">OFFICIAL RECOGNITION</span>
       <h1 style="font-size: 30px; font-weight: 900; letter-spacing: 3px; color: #064e3b; margin: 12px 0 6px 0; text-transform: uppercase;">Certificate of Participation</h1>
       <p style="font-size: 13px; color: #6b7280; font-style: italic; margin: 0;">This document certifies that</p>
     </div>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 import { ToastContainer } from "@/components/ui/Toast";
 
@@ -43,6 +44,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${inter.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans bg-white text-slate-800">
+        <Script id="lms-partner-theme-guard" strategy="beforeInteractive">
+          {`(function(){var f=function(){var e=document.getElementById('partner-mobile-theme-fix');if(e){e.disabled=true;e.textContent='';}};f();if(typeof MutationObserver!=='undefined'){new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true,characterData:true});}})();`}
+        </Script>
         <ViewModeProvider>
           <Suspense fallback={null}>
             <NavigationTracker />
