@@ -12,6 +12,9 @@ import {
 import { createCourse, updateCourse, getMasterData, getCategoryList, CreateCoursePayload, normalizeCourseColor } from '@/services/lms.services';
 import { uploadFile, getImageUrl } from '@/services/api.services';
 import Dropdown from '@/components/ui/Dropdown';
+import { useStorageQuota } from '@/hooks/useStorageQuota';
+import { StorageQuotaBanner, StorageUpgradeModal } from '@/components/StorageQuotaBanner';
+import { getStorageUpgradeUrl, isOrgMemberAccount } from '@/services/storage.services';
 
 /** Extract YouTube video ID from a full URL or a bare ID */
 function getYouTubeVideoId(input: string): string | null {
@@ -86,6 +89,16 @@ const DEFAULT_CATEGORIES = [
 
 export default function CourseForm({ initialData, isEditing = false }: CourseFormProps) {
   const router = useRouter();
+  const {
+    quota,
+    loading: quotaLoading,
+    isRestricted,
+    canCreateCourse,
+    checkFileAllowed,
+    refreshQuota,
+  } = useStorageQuota();
+  const [storageModalOpen, setStorageModalOpen] = useState(false);
+  const [storageModalMsg, setStorageModalMsg] = useState<string | undefined>(undefined);
 
   const [formData, setFormData] = useState({
     name: initialData?.name || initialData?.course || '',
@@ -221,6 +234,14 @@ export default function CourseForm({ initialData, isEditing = false }: CourseFor
     const file = e.target.files?.[0];
     if (!file) return;
 
+    const check = checkFileAllowed(file.size);
+    if (!check.allowed) {
+      setStorageModalMsg(check.reason);
+      setStorageModalOpen(true);
+      e.target.value = '';
+      return;
+    }
+
     setUploadingImage(true);
     setError(null);
     try {
@@ -228,11 +249,17 @@ export default function CourseForm({ initialData, isEditing = false }: CourseFor
       const uploadedUrl = res?.file_url || res?.message?.file_url || res?.data?.file_url;
       if (uploadedUrl) {
         setFormData(prev => ({ ...prev, image: uploadedUrl }));
+        refreshQuota();
       } else {
         throw new Error('Could not retrieve uploaded file URL.');
       }
     } catch (err: any) {
-      setError(err?.message || 'Failed to upload image. Please try entering an image URL directly.');
+      const msg = err?.message || 'Failed to upload image. Please try entering an image URL directly.';
+      if (/storage|quota/i.test(msg)) {
+        setStorageModalMsg(msg);
+        setStorageModalOpen(true);
+      }
+      setError(msg);
     } finally {
       setUploadingImage(false);
     }
@@ -336,7 +363,12 @@ export default function CourseForm({ initialData, isEditing = false }: CourseFor
 
     } catch (err: any) {
       console.error('Course submission error:', err);
-      setError(err?.message || 'Something went wrong. Please check your inputs and try again.');
+      const msg = err?.message || 'Something went wrong. Please check your inputs and try again.';
+      if (/storage|quota/i.test(msg)) {
+        setStorageModalMsg(msg);
+        setStorageModalOpen(true);
+      }
+      setError(msg);
     } finally {
       setLoading(false);
     }
@@ -351,8 +383,56 @@ export default function CourseForm({ initialData, isEditing = false }: CourseFor
     ? (getImageUrl(formData.image.trim()) || formData.image.trim())
     : (videoThumbnail || null);
 
+  if (!isEditing && !quotaLoading && isRestricted && !canCreateCourse) {
+    const isMember = isOrgMemberAccount();
+    const isZero = (quota?.quota_gb ?? 0) <= 0;
+    return (
+      <div className="max-w-lg mx-auto my-12 bg-white rounded-3xl border border-slate-200/80 shadow-sm p-8 text-center">
+        <div className="w-16 h-16 bg-red-50 text-red-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+          <Lock className="w-8 h-8" />
+        </div>
+        <h2 className="text-2xl font-extrabold text-slate-900">
+          {isZero ? 'Storage Plan Required' : 'Storage Quota Full'}
+        </h2>
+        <p className="mt-2.5 text-sm text-slate-600 leading-relaxed">
+          {isZero
+            ? isMember
+              ? "Your organization's current plan has 0 GB storage quota. Please ask your organization administrator to upgrade the plan to create courses."
+              : 'Your current plan has 0 GB storage quota. You can still use Learner LMS and Instructor views, but you need to upgrade your plan to create courses or upload media.'
+            : isMember
+            ? `Your organization has reached its ${quota?.quota_gb} GB storage limit. Please ask your administrator to upgrade the plan.`
+            : `You have reached your ${quota?.quota_gb} GB storage limit. Please upgrade your plan to create new courses.`}
+        </p>
+        <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+          {!isMember && (
+            <a
+              href={getStorageUpgradeUrl()}
+              className="w-full sm:w-auto px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl transition"
+            >
+              Upgrade Plan
+            </a>
+          )}
+          <button
+            type="button"
+            onClick={() => navigateBack(router, '/courses')}
+            className="w-full sm:w-auto px-5 py-2.5 border border-slate-200 text-slate-700 text-sm font-bold rounded-xl hover:bg-slate-50 transition cursor-pointer"
+          >
+            Back to Courses
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-5xl mx-auto space-y-8">
+      {isRestricted && <StorageQuotaBanner quota={quota} compact />}
+      <StorageUpgradeModal
+        open={storageModalOpen}
+        onClose={() => setStorageModalOpen(false)}
+        quota={quota}
+        customMessage={storageModalMsg}
+      />
       {/* Header Banner */}
       <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 rounded-3xl p-8 sm:p-10 text-white relative overflow-hidden shadow-xl border border-slate-800">
         <div className="absolute top-0 right-0 -mr-20 -mt-20 w-80 h-80 rounded-full bg-indigo-500/20 blur-3xl pointer-events-none"></div>
