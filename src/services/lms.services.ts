@@ -1,6 +1,7 @@
 import { apiService, API_TOKEN, API_METHOD_PREFIX, uploadFile, BASE_URL, getCurrentUserEmail } from "./api.services";
 import { isAuthorizedInstructor, isEffectiveInstructorMode, isCourseInstructorOrOwner, isBatchInstructorOrOwner, isProgramInstructorOrOwner } from "./auth.services";
 import { compareCurriculumItems } from "@/utils/curriculum";
+import { isStrictMobileStudentSession } from "@/utils/roleGuards";
 
 // Define interfaces if needed, or use any/generic for now
 export interface GetCourseDetailsPayload {
@@ -3654,7 +3655,7 @@ export const getLMSCouponList = async (filters?: Record<string, any>): Promise<L
 
   if (typeof window !== "undefined") {
     const rolesStr = localStorage.getItem("roles") || "";
-    const isInst = localStorage.getItem("isInstructor") === "true" || rolesStr.includes("Instructor");
+    const isInst = !isStrictMobileStudentSession() && (localStorage.getItem("isInstructor") === "true" || rolesStr.includes("Instructor"));
     const isAdmin = rolesStr.includes("Administrator") || rolesStr.includes("System Manager");
 
     // Ensure get coupon API has user as query params for the role instructor only

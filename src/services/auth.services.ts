@@ -1,5 +1,6 @@
 import { apiService, getCurrentUserEmail } from "./api.services";
 import { isStandaloneLms } from "@/utils/environment";
+import { isStrictMobileStudentSession, enforceMobileLearnerOnlySessionFlags } from "@/utils/roleGuards";
 
 export const checkLmsAccess = async (userEmail?: string) => {
   const email = userEmail || getCurrentUserEmail();
@@ -12,7 +13,9 @@ export const checkLmsAccess = async (userEmail?: string) => {
         document.cookie = `can_access_stridenex=${msg.can_access_stridenex}; path=/; max-age=86400`;
       }
     }
-    if (msg.can_switch_view !== undefined) {
+    if (isStrictMobileStudentSession()) {
+      enforceMobileLearnerOnlySessionFlags();
+    } else if (msg.can_switch_view !== undefined) {
       localStorage.setItem("can_switch_view", String(msg.can_switch_view));
       if (typeof document !== "undefined") {
         document.cookie = `can_switch_view=${msg.can_switch_view}; path=/; max-age=86400`;
@@ -98,6 +101,8 @@ export const isSystemAdmin = (): boolean => {
 export const hasInstructorAccountRole = (): boolean => {
   if (typeof window === "undefined") return false;
   try {
+    if (isStrictMobileStudentSession()) return false;
+
     // 1. System admin always has full access
     if (isSystemAdmin()) return true;
 
@@ -187,7 +192,7 @@ export const canUserSwitchView = (): boolean => {
     const memberType = (op?.member_type || localStorage.getItem("member_type") || cookieMemberType || "").toLowerCase().trim();
 
     // 1. Pure Learner Member or standard Student is STRICTLY prohibited from switching views
-    if (tier === "learner_member" || memberType === "member" || tier === "student") {
+    if (tier === "learner_member" || memberType === "member" || tier === "student" || isStrictMobileStudentSession()) {
       return false;
     }
 
@@ -295,7 +300,7 @@ export const isAuthorizedInstructor = (): boolean => {
     const memberType = (op?.member_type || localStorage.getItem("member_type") || cookieMemberType || "").toLowerCase().trim();
 
     // 1. Learner members and pure students are NEVER authorized instructors
-    if (tier === "learner_member" || memberType === "member" || tier === "student") {
+    if (tier === "learner_member" || memberType === "member" || tier === "student" || isStrictMobileStudentSession()) {
       return false;
     }
 
@@ -355,6 +360,7 @@ export const isAdminInstructor = (): boolean => {
 
 export const isAdminUserOrOwner = (): boolean => {
   if (typeof window === "undefined") return false;
+  if (isStrictMobileStudentSession()) return false;
 
   let op: any = null;
   try {

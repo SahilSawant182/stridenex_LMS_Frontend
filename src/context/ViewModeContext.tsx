@@ -10,6 +10,7 @@ import {
   isAdminUserOrOwner,
 } from '@/services/auth.services';
 import { isStandaloneLms } from "@/utils/environment";
+import { isStrictMobileStudentSession, enforceMobileLearnerOnlySessionFlags, isMobileLmsWebView } from "@/utils/roleGuards";
 
 export type ViewMode = 'instructor' | 'learner';
 
@@ -75,6 +76,12 @@ export function ViewModeProvider({
       localStorage.setItem('can_switch_view', 'false');
       localStorage.setItem('isInstructor', 'false');
       localStorage.setItem('lms_active_view_mode', 'learner');
+      return;
+    }
+    if (isStrictMobileStudentSession()) {
+      setCanSwitch(false);
+      setViewMode('learner');
+      enforceMobileLearnerOnlySessionFlags();
       return;
     }
 
@@ -143,6 +150,19 @@ export function ViewModeProvider({
             const tier = (op?.tier || localStorage.getItem('tier') || cookieTierInner || '').toLowerCase().trim();
             const memberType = (op?.member_type || localStorage.getItem('member_type') || cookieMemberTypeInner || '').toLowerCase().trim();
 
+            const autoInstructorRoles = [
+              "Instructor", "Course Creator", "Moderator", "Administrator",
+              "System Manager", "Instructor Admin", "LMS Admin", "Partner",
+              "Industry Admin", "College Admin", "Company Admin"
+            ];
+            const hasAutoInst = rawRoles.some((r: string) => autoInstructorRoles.includes(r)) || Boolean(data.is_instructor);
+            const isInstMember = tier === 'instructor_member' || memberType === 'instructor' || op?.tier === 'instructor_member' || op?.member_type === 'Instructor';
+            const orgTypeLower = String(data.org_type || data.role || '').toLowerCase().trim();
+            const isMobileApiStudent =
+              isMobileLmsWebView() &&
+              (orgTypeLower === 'student' ||
+                (Boolean(data.is_student) && !hasAutoInst && !isInstMember && !data.is_org_owner));
+
             // CRITICAL: Learner member or standard student must NEVER get canSwitch = true!
             if (tier === 'learner_member' || memberType === 'member' || tier === 'student') {
               setCanSwitch(false);
@@ -150,6 +170,12 @@ export function ViewModeProvider({
               localStorage.setItem('can_switch_view', 'false');
               localStorage.setItem('isInstructor', 'false');
               localStorage.setItem('lms_active_view_mode', 'learner');
+              return;
+            }
+            if (isStrictMobileStudentSession() || isMobileApiStudent) {
+              setCanSwitch(false);
+              setViewMode('learner');
+              enforceMobileLearnerOnlySessionFlags();
               return;
             }
 
@@ -172,14 +198,6 @@ export function ViewModeProvider({
               }
               window.dispatchEvent(new Event('auth-changed'));
             }
-
-            const autoInstructorRoles = [
-              "Instructor", "Course Creator", "Moderator", "Administrator",
-              "System Manager", "Instructor Admin", "LMS Admin", "Partner",
-              "Industry Admin", "College Admin", "Company Admin"
-            ];
-            const hasAutoInst = rawRoles.some((r: string) => autoInstructorRoles.includes(r)) || Boolean(data.is_instructor);
-            const isInstMember = tier === 'instructor_member' || memberType === 'instructor' || op?.tier === 'instructor_member' || op?.member_type === 'Instructor';
 
             if (hasAutoInst || isInstMember || isAdminUserOrOwner()) {
               setCanSwitch(true);
@@ -228,7 +246,7 @@ export function ViewModeProvider({
     const tier = op?.tier || localStorage.getItem("tier") || "";
     const isLearnerMember = memberType === "Member" || tier === "learner_member";
 
-    if (isLearnerMember) {
+    if (isLearnerMember || isStrictMobileStudentSession()) {
       if (
         pathname.includes("/courses/create") ||
         pathname.includes("/course/create") ||
@@ -254,6 +272,12 @@ export function ViewModeProvider({
 
   // Smooth client-side switchView function (No hard page reloads!)
   const switchView = (targetMode?: ViewMode) => {
+    if (isStrictMobileStudentSession()) {
+      setCanSwitch(false);
+      setViewMode('learner');
+      enforceMobileLearnerOnlySessionFlags();
+      return;
+    }
     const nextMode = targetMode || (viewMode === 'instructor' ? 'learner' : 'instructor');
     setViewMode(nextMode);
     switchActiveViewMode(nextMode);

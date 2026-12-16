@@ -12,6 +12,7 @@ import ViewSwitchButton from '@/components/Navbar/ViewSwitchButton';
 import { useViewMode } from '@/context/ViewModeContext';
 import PlanStatusBanner from '@/components/PlanStatusBanner';
 import { getStrideNexLoginUrl } from '@/utils/environment';
+import { isStrictMobileStudentSession } from '@/utils/roleGuards';
 
 const getStrideNexDashboardUrl = (): string => {
   if (typeof window === "undefined") return "/student/dashboard";
@@ -118,8 +119,8 @@ export default function Navbar() {
           const roles = localStorage.getItem("roles");
           hasInstructorRole = roles?.includes("Instructor") || false;
         }
-        setIsInstructor(hasInstructorRole);
-        setIsAdmin(isAdminInstructor());
+        setIsInstructor(!isStrictMobileStudentSession() && hasInstructorRole);
+        setIsAdmin(!isStrictMobileStudentSession() && isAdminInstructor());
         setDashboardUrl(getStrideNexDashboardUrl());
       } else {
         setIsAuthenticated(false);

@@ -1,4 +1,5 @@
 import axios, { AxiosRequestConfig } from "axios";
+import { isStrictMobileStudentSession } from "@/utils/roleGuards";
 
 const rawBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || "";
 export const BASE_URL = rawBaseUrl ? (rawBaseUrl.endsWith('/') ? rawBaseUrl : rawBaseUrl + '/') : '/';
@@ -55,6 +56,8 @@ export const getCurrentUserEmail = (): string => {
 export const isStudentUser = (): boolean => {
   if (typeof window === "undefined") return true;
   try {
+    if (isStrictMobileStudentSession()) return true;
+
     const activeMode = localStorage.getItem("lms_active_view_mode");
     if (activeMode === "learner") return true;
     if (activeMode === "instructor") return false;

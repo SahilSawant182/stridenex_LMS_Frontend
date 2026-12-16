@@ -2,12 +2,13 @@
 
 import React from 'react';
 import { useViewMode } from '@/context/ViewModeContext';
+import { isStrictMobileStudentSession } from '@/utils/roleGuards';
 import { GraduationCap, Briefcase } from 'lucide-react';
 
 export default function ViewSwitchButton({ className = '' }: { className?: string }) {
   const { viewMode, switchView, canSwitch, mounted } = useViewMode();
 
-  if (!mounted || !canSwitch) return null;
+  if (!mounted || !canSwitch || isStrictMobileStudentSession()) return null;
 
   return (
     <button
