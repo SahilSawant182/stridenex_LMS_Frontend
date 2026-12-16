@@ -47,9 +47,14 @@ import { useRouter } from 'next/navigation';
 import { createLesson } from '@/services/lms.services';
 import { uploadFile, BASE_DOMAIN } from '@/services/api.services';
 import { Loader2 } from 'lucide-react';
+import { useStorageQuota } from '@/hooks/useStorageQuota';
+import { StorageUpgradeModal } from '@/components/StorageQuotaBanner';
 
 export default function LessonEditor({ courseId = "aaaaaaakk", chapterId = "" }: { courseId?: string, chapterId?: string }) {
   const router = useRouter();
+  const { quota, checkFileAllowed, refreshQuota } = useStorageQuota();
+  const [storageModalOpen, setStorageModalOpen] = useState(false);
+  const [storageModalMsg, setStorageModalMsg] = useState<string | undefined>(undefined);
   const [title, setTitle] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
   const [instructorNotesOpen, setInstructorNotesOpen] = useState(false);
@@ -484,6 +489,13 @@ export default function LessonEditor({ courseId = "aaaaaaakk", chapterId = "" }:
               onChange={async (e) => {
                 const file = e.target.files?.[0];
                 if (file) {
+                  const check = checkFileAllowed(file.size);
+                  if (!check.allowed) {
+                    setStorageModalMsg(check.reason);
+                    setStorageModalOpen(true);
+                    e.target.value = '';
+                    return;
+                  }
                   try {
                     updateBlock(block.id, 'uploading');
                     const response = await uploadFile(file);
@@ -491,14 +503,21 @@ export default function LessonEditor({ courseId = "aaaaaaakk", chapterId = "" }:
                     const fileUrl = response?.message?.file_url || response?.file_url || response;
                     if (typeof fileUrl === 'string') {
                       updateBlock(block.id, fileUrl);
+                      refreshQuota();
                     } else {
                       updateBlock(block.id, '');
                       alert('Upload failed: Could not get file URL');
                     }
-                  } catch (err) {
+                  } catch (err: any) {
                     console.error('Upload error:', err);
                     updateBlock(block.id, '');
-                    alert('Failed to upload file');
+                    const msg = err?.message || 'Failed to upload file';
+                    if (/storage|quota/i.test(msg)) {
+                      setStorageModalMsg(msg);
+                      setStorageModalOpen(true);
+                    } else {
+                      alert(msg);
+                    }
                   }
                 }
               }}
@@ -839,6 +858,12 @@ export default function LessonEditor({ courseId = "aaaaaaakk", chapterId = "" }:
         onClose={() => setModalState(prev => ({ ...prev, isOpen: false }))}
         onSelect={handleModalSelectItem}
         onCreateNew={handleModalCreateNew}
+      />
+      <StorageUpgradeModal
+        open={storageModalOpen}
+        onClose={() => setStorageModalOpen(false)}
+        quota={quota}
+        customMessage={storageModalMsg}
       />
     </div>
   );

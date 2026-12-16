@@ -58,6 +58,8 @@ import { showToast } from "@/components/ui/Toast";
 import { MonthlyBreakdownItem } from "@/types/billing.types";
 import { getImageUrl } from "@/services/api.services";
 import { formatDate } from "@/utils/formatters";
+import { useStorageQuota } from "@/hooks/useStorageQuota";
+import { StorageQuotaBanner, StorageUpgradeModal } from "@/components/StorageQuotaBanner";
 import { getMyLiveClasses, getAdminLiveClasses, recordLiveClassJoin } from "@/services/live_class.services";
 import { LMSLiveClass } from "@/types/live_class.types";
 import { isAuthorizedInstructor } from "@/services/auth.services";
@@ -99,6 +101,8 @@ export function DashboardContent() {
   const [loadingLiveClasses, setLoadingLiveClasses] = useState(false);
   const [joiningClassId, setJoiningClassId] = useState<string | null>(null);
   const [publishingCourseId, setPublishingCourseId] = useState<string | null>(null);
+  const { quota, isRestricted, canCreateCourse } = useStorageQuota();
+  const [storageModalOpen, setStorageModalOpen] = useState(false);
 
   const handlePublishDashboardCourse = async (course: any) => {
     const courseId = course.name || course.course;
@@ -801,6 +805,12 @@ export function DashboardContent() {
                 <>
                   <Link
                     href="/course/create"
+                    onClick={(e) => {
+                      if (isRestricted && !canCreateCourse) {
+                        e.preventDefault();
+                        setStorageModalOpen(true);
+                      }
+                    }}
                     className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold transition-all shadow-sm"
                   >
                     <Plus className="w-4 h-4" />
@@ -945,12 +955,29 @@ export function DashboardContent() {
               </div>
             </div>
 
+            {/* Storage Quota Banner */}
+            {isRestricted && (
+              <StorageQuotaBanner quota={quota} className="mb-6" />
+            )}
+
+            <StorageUpgradeModal
+              open={storageModalOpen}
+              onClose={() => setStorageModalOpen(false)}
+              quota={quota}
+            />
+
             {/* Quick Actions / Creator Shortcuts Row */}
             <div className="bg-white rounded-2xl border border-slate-200/80 p-3.5 sm:p-4 mb-8 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 sm:gap-4 shadow-sm">
               <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                 <span className="text-xs font-bold text-slate-700 uppercase tracking-wider w-full sm:w-auto">Creator Shortcuts:</span>
                 <Link
                   href="/course/create"
+                  onClick={(e) => {
+                    if (isRestricted && !canCreateCourse) {
+                      e.preventDefault();
+                      setStorageModalOpen(true);
+                    }
+                  }}
                   className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-colors flex items-center gap-1.5"
                 >
                   <Plus className="w-3.5 h-3.5" /> New Course

@@ -12,6 +12,8 @@ import { getImageUrl, getCurrentUserEmail } from "@/services/api.services";
 import { showToast } from "@/components/ui/Toast";
 import { useViewMode } from "@/context/ViewModeContext";
 import { isStandaloneLms } from "@/utils/environment";
+import { useStorageQuota } from "@/hooks/useStorageQuota";
+import { StorageQuotaBanner, StorageUpgradeModal } from "@/components/StorageQuotaBanner";
 import {
   Search,
   BookOpen,
@@ -31,6 +33,8 @@ export default function CoursesPage() {
   const router = useRouter();
   const { viewMode, canSwitch, switchView } = useViewMode();
   const isEffectiveInstructor = canSwitch && viewMode === "instructor";
+  const { quota, isRestricted, canCreateCourse } = useStorageQuota();
+  const [storageModalOpen, setStorageModalOpen] = useState(false);
 
   const [isBlockedByPlan, setIsBlockedByPlan] = useState(false);
   const [checkingAccess, setCheckingAccess] = useState(false);
@@ -409,6 +413,12 @@ export default function CoursesPage() {
             {isInstructor && (
               <Link
                 href="/course/create"
+                onClick={(e) => {
+                  if (isRestricted && !canCreateCourse) {
+                    e.preventDefault();
+                    setStorageModalOpen(true);
+                  }
+                }}
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-indigo-600/20 transition-all cursor-pointer self-start md:self-center"
               >
                 <Plus className="w-4 h-4" />
@@ -416,6 +426,16 @@ export default function CoursesPage() {
               </Link>
             )}
           </div>
+
+          {isInstructor && isRestricted && (
+            <StorageQuotaBanner quota={quota} compact className="mt-5" />
+          )}
+
+          <StorageUpgradeModal
+            open={storageModalOpen}
+            onClose={() => setStorageModalOpen(false)}
+            quota={quota}
+          />
 
           {/* Search & Filter Bar */}
           <div className="mt-6 pt-5 border-t border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">

@@ -9,6 +9,8 @@ import { getCoursesWithEnrollment } from '../services/payment.services';
 import { getImageUrl } from '../services/api.services';
 import { Plus } from 'lucide-react';
 import Pagination from './ui/Pagination';
+import { useStorageQuota } from '@/hooks/useStorageQuota';
+import { StorageUpgradeModal } from '@/components/StorageQuotaBanner';
 
 export default function CourseSection() {
   const router = useRouter();
@@ -16,6 +18,8 @@ export default function CourseSection() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isInstructor, setIsInstructor] = useState(false);
+  const { quota, isRestricted, canCreateCourse } = useStorageQuota();
+  const [storageModalOpen, setStorageModalOpen] = useState(false);
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -125,7 +129,16 @@ export default function CourseSection() {
             <p className="text-slate-500 text-lg font-light leading-relaxed">Explore our most popular programs, get job-ready for an in-demand career with top-tier education.</p>
           </div>
           {isInstructor && (
-            <Link href="/course/create" className="hidden md:flex text-white bg-indigo-600 hover:bg-indigo-700 font-bold px-5 py-2.5 rounded-full transition-all items-center gap-2 shadow-sm">
+            <Link
+              href="/course/create"
+              onClick={(e) => {
+                if (isRestricted && !canCreateCourse) {
+                  e.preventDefault();
+                  setStorageModalOpen(true);
+                }
+              }}
+              className="hidden md:flex text-white bg-indigo-600 hover:bg-indigo-700 font-bold px-5 py-2.5 rounded-full transition-all items-center gap-2 shadow-sm"
+            >
               <Plus className="w-5 h-5" />
               Create Course
             </Link>
@@ -222,12 +235,26 @@ export default function CourseSection() {
         
         {isInstructor && (
           <div className="mt-12 md:hidden flex justify-center">
-            <Link href="/course/create" className="text-white bg-indigo-600 hover:bg-indigo-700 font-bold rounded-full px-8 py-3 w-full text-center transition-colors flex justify-center items-center gap-2">
+            <Link
+              href="/course/create"
+              onClick={(e) => {
+                if (isRestricted && !canCreateCourse) {
+                  e.preventDefault();
+                  setStorageModalOpen(true);
+                }
+              }}
+              className="text-white bg-indigo-600 hover:bg-indigo-700 font-bold rounded-full px-8 py-3 w-full text-center transition-colors flex justify-center items-center gap-2"
+            >
               <Plus className="w-5 h-5" /> Create Course
             </Link>
           </div>
         )}
       </div>
+      <StorageUpgradeModal
+        open={storageModalOpen}
+        onClose={() => setStorageModalOpen(false)}
+        quota={quota}
+      />
     </section>
   );
 }
